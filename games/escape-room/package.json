@@ -1,0 +1,25 @@
+{
+  "name": "locked-in-escape-rooms",
+  "version": "1.0.0",
+  "description": "LOCKED IN \u2014 3D multiplayer escape rooms for 1-12 players. A game by brodante.",
+  "type": "module",
+  "author": "brodante (https://github.com/brodante)",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "server": "node server/index.js",
+    "start": "vite build && node server/index.js",
+    "smoke": "node scripts/smoke.mjs",
+    "smoke2": "node scripts/smoke2.mjs",
+    "validate": "node scripts/validate-content.mjs",
+    "test": "node scripts/validate-content.mjs && node scripts/smoke.mjs && node scripts/smoke2.mjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  }
+}
