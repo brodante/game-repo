@@ -39,6 +39,7 @@ let sentReached = false;
 let hoverTarget = null; // {kind:'puzzle'|'exit', id}
 let moveAcc = 0;
 let lastSent = { p: [0, 0, 0], yaw: 0 };
+let escGuardUntil = 0;
 const resumeHint = document.createElement('div');
 
 function initRenderer() {
@@ -176,13 +177,13 @@ function interact() {
   if (hoverTarget.kind === 'puzzle') {
     const p = stage.puzzles.find((x) => x.id === hoverTarget.id);
     if (!p) return;
+    controls.unlock(); // release the mouse BEFORE the modal shows so clicks land on it
     Puzzles.openPuzzle(p, puzzleCtx());
-    controls.unlock();
     sfx.ui();
   } else if (hoverTarget.kind === 'exit') {
     if (exitOpen) return; // just walk through
-    Puzzles.openExit(stage, puzzleCtx());
     controls.unlock();
+    Puzzles.openExit(stage, puzzleCtx());
     sfx.ui();
   }
 }
@@ -357,6 +358,9 @@ function wireInput() {
     if (Puzzles.isModalOpen() || hud.chatOpen()) return;
     if (menuOpen()) return;
     // unlocked with no overlay → show pause menu
+    // (guard against the browser's Escape keydown arriving right after the
+    //  lock-loss event and instantly "resuming" what just opened)
+    escGuardUntil = performance.now() + 500;
     menu.showEscape(room, selfId);
     showResumeHint(true);
   };
@@ -364,6 +368,7 @@ function wireInput() {
   document.addEventListener('keydown', (e) => {
     if (!inGame) return;
     if (e.key === 'Escape') {
+      if (performance.now() < escGuardUntil) return; // swallow stray Esc right after lock loss
       if (Puzzles.isModalOpen()) {
         e.preventDefault();
         Puzzles.closeModal(true);
@@ -383,6 +388,13 @@ function wireInput() {
   document.addEventListener('chat-close', () => {
     if (inGame && !Puzzles.isModalOpen() && !menuOpen()) controls.lock();
   });
+  // a modal closed via its button leaves the mouse unlocked — offer the
+  // click-to-lock prompt (pointerlockchange never fires in that case)
+  document.addEventListener('modal-close', () => {
+    if (inGame && !controls.locked && !Puzzles.isModalOpen() && !menuOpen() && !hud.chatOpen()) {
+      showResumeHint(true);
+    }
+  });
 
   document.addEventListener('pointerlockerror', () => {
     if (inGame && !menuOpen() && !Puzzles.isModalOpen()) showResumeHint(true);
@@ -397,6 +409,8 @@ function menuOpen() {
 }
 
 function resumeFromMenu() {
+  // defensively re-assert the game screen (older flow could hide it)
+  document.getElementById('screen-game').classList.add('active');
   document.getElementById('screen-escape').classList.remove('active');
   document.getElementById('esc-settings-box').classList.add('hidden');
   document.getElementById('esc-players-box').classList.add('hidden');

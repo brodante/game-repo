@@ -56,7 +56,16 @@ export class Controls {
   }
 
   lock() {
-    if (this.enabled && !this.locked) this.dom.requestPointerLock?.();
+    if (!this.enabled || this.locked) return;
+    try {
+      const r = this.dom.requestPointerLock?.();
+      // newer Chrome returns a promise; swallow rejections (cooldown,
+      // non-rendered element) — pointerlockerror also fires and the
+      // click-to-lock prompt handles recovery
+      if (r && typeof r.catch === 'function') r.catch(() => {});
+    } catch {
+      /* ignore */
+    }
   }
 
   unlock() {

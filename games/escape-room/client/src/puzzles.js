@@ -22,7 +22,7 @@ export function closeModal(force = false) {
   clearTimeout(current.closeTimer);
   current = null;
   modal().classList.add('hidden');
-  current = null;
+  document.dispatchEvent(new CustomEvent('modal-close'));
 }
 
 function show(title, bodyHTML, controlsEl) {
@@ -45,8 +45,14 @@ function btn(label, cls = 'action-btn', onClick) {
   b.className = cls;
   b.textContent = label;
   b.addEventListener('click', () => {
-    sfx.click();
-    onClick(b);
+    // run the action FIRST so a sound hiccup can never swallow it
+    try {
+      onClick(b);
+    } finally {
+      try {
+        sfx.click();
+      } catch {}
+    }
   });
   return b;
 }

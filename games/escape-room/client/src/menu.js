@@ -234,8 +234,17 @@ function toggleSettingsIn(el, show_) {
 }
 
 export function show(id) {
+  const target = $(id);
+  // Overlays (escape menu, victory) sit ON TOP of the current screen —
+  // showing one must never deactivate the game screen underneath (that
+  // hides the canvas and leaves a black hole with no way to recover).
+  if (target.classList.contains('overlay')) {
+    target.classList.add('active');
+    return;
+  }
   document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
-  $(id).classList.add('active');
+  document.querySelectorAll('.overlay').forEach((o) => o.classList.remove('active'));
+  target.classList.add('active');
 }
 
 function flash(input) {
